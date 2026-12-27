@@ -9,6 +9,7 @@ import type {
 } from '../types/ims';
 
 const ENV_API_URL = String(import.meta.env.VITE_GAS_API_URL || '').trim();
+const API_URL_STORAGE_KEY = 'ims_api_url';
 
 export interface ApiEnvelope<T = unknown> {
   ok: boolean;
@@ -19,6 +20,36 @@ export interface ApiEnvelope<T = unknown> {
 
 export function getConfiguredEnvApiUrl(): string {
   return ENV_API_URL;
+}
+
+export function getSavedApiUrl(): string {
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = String(window.localStorage.getItem(API_URL_STORAGE_KEY) || '').trim();
+      if (saved && isValidEndpointUrl(saved)) {
+        return saved;
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsers
+    }
+  }
+  return ENV_API_URL;
+}
+
+export function saveApiUrl(url: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const clean = String(url || '').trim();
+    if (!clean) {
+      window.localStorage.removeItem(API_URL_STORAGE_KEY);
+      return;
+    }
+    if (isValidEndpointUrl(clean)) {
+      window.localStorage.setItem(API_URL_STORAGE_KEY, clean);
+    }
+  } catch {
+    // Ignore storage access errors in restricted browsers
+  }
 }
 
 export function isValidEndpointUrl(raw: string): boolean {

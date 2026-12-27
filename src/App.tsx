@@ -24,7 +24,7 @@ import type {
   Project,
   SendLog,
 } from './types/ims';
-import { getConfiguredEnvApiUrl, imsApi } from './utils/apiClient';
+import { getSavedApiUrl, imsApi, saveApiUrl } from './utils/apiClient';
 import { computeGlobalStats, generateId, normalizePhone } from './utils/imsHelpers';
 
 const ActivityView = lazy(() => import('./components/ActivityView'));
@@ -44,16 +44,16 @@ const NAV_ITEMS: Array<{ id: MainView; label: string; icon: typeof LayoutDashboa
 ];
 
 export default function App() {
-  const envApiUrl = getConfiguredEnvApiUrl();
+  const [savedApiUrl, setSavedApiUrl] = useState<string>(() => getSavedApiUrl());
   const { theme, toggleTheme } = useTheme();
 
   const [auth, setAuth] = useState<AuthState>(() => ({
-    mode: envApiUrl ? 'checking' : 'login',
+    mode: savedApiUrl ? 'checking' : 'login',
     adminName: '',
     sessionToken: '',
     expiresAt: '',
     isDemo: false,
-    apiUrl: envApiUrl,
+    apiUrl: savedApiUrl,
   }));
 
   const [data, setData] = useState<BootstrapData | null>(null);
@@ -76,11 +76,11 @@ export default function App() {
     []
   );
 
-  // Check initial backend setup status if VITE_GAS_API_URL is configured
+  // Check initial backend setup status if a backend URL is saved or configured
   useEffect(() => {
-    if (!envApiUrl) return;
+    if (!savedApiUrl) return;
     let active = true;
-    imsApi.checkSetupStatus(envApiUrl).then((res) => {
+    imsApi.checkSetupStatus(savedApiUrl).then((res) => {
       if (!active) return;
       if (!res.ok || !res.data) {
         setAuth((prev) => ({ ...prev, mode: 'login' }));
@@ -94,7 +94,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [envApiUrl]);
+  }, [savedApiUrl]);
 
   const loadBootstrap = useCallback(
     async (sessionAuth: AuthState) => {
@@ -117,6 +117,8 @@ export default function App() {
   );
 
   const handleAuthenticated = (nextAuth: AuthState) => {
+    saveApiUrl(nextAuth.apiUrl);
+    setSavedApiUrl(nextAuth.apiUrl);
     setAuth(nextAuth);
     setView('dashboard');
     setActiveProjectId(null);
@@ -124,20 +126,24 @@ export default function App() {
   };
 
   const handleApiUrlChange = (url: string) => {
-    setAuth((prev) => ({ ...prev, apiUrl: url }));
+    const clean = url.trim();
+    saveApiUrl(clean);
+    setSavedApiUrl(clean);
+    setAuth((prev) => ({ ...prev, apiUrl: clean }));
   };
 
   const handleLogout = async () => {
     if (!auth.isDemo && auth.sessionToken && auth.apiUrl) {
       await imsApi.logout(auth.apiUrl, auth.sessionToken);
     }
+    const keptUrl = getSavedApiUrl() || auth.apiUrl;
     setAuth({
       mode: 'login',
       adminName: '',
       sessionToken: '',
       expiresAt: '',
       isDemo: false,
-      apiUrl: envApiUrl || auth.apiUrl,
+      apiUrl: keptUrl,
     });
     setData(null);
     setActiveProjectId(null);
