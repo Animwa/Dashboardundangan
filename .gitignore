@@ -1,0 +1,24 @@
+node_modules/
+build/
+dist/
+coverage/
+.vercel/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.tsbuildinfo
+.env*
+
+# File internal AI Studio & file opsional (tidak perlu di-push ke GitHub)
+.aistudio/
+public/assets/aistudio/
+src/assets/images/
+cloudflare-worker/
+metadata.json
+bun.lock
+DEPLOY_GITHUB_PAGES.md
+
+# Simpan Google Apps Script hanya di lokal (jangan di-push ke GitHub)
+apps-script/
+*.gs
